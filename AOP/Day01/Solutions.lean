@@ -1,0 +1,42 @@
+-- Encrypt a message m with a key k.Day
+def enc {n : Nat} (k m : BitVec n) : BitVec n := k ^^^ m
+
+-- Decrypt the ciphertext c with its key k.
+def dec {n : Nat} (k c : BitVec n) : BitVec n := k ^^^ c
+
+-- a ^^^ b ^^^ b = a
+theorem xor_cancel {n : Nat} (a b : BitVec n) : a ^^^ b ^^^ b = a := by
+  rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+
+-- Challenges
+
+-- Decrypting an encrypted message recovers the original message.
+theorem otp_correct {n : Nat} (k m : BitVec n) : dec k (enc k m) = m := by
+  unfold dec enc
+  simp [← BitVec.xor_assoc]
+
+-- Reusing a key leaks information - XORing ciphertexts reveals the XOR of their plaintexts.
+theorem otp_reused_key {n : Nat} (k m_1 m_2 : BitVec n) :
+    enc k m_1 ^^^ enc k m_2 = m_1 ^^^ m_2 := by
+      unfold enc 
+      simp [BitVec.xor_assoc]
+      grind
+
+-- Exactly one key maps a message m to its ciphertext c.
+-- c reveals nothing about m - perfect secrecy!
+theorem otp_perfect_secrecy {n : Nat} (m c : BitVec n) : 
+    ∃ k, enc k m = c ∧ ∀ k', enc k' m = c → k' = k := by
+      constructor
+      case w => exact dec m c
+      case h =>
+        unfold dec enc
+        constructor
+        case left =>
+          conv =>
+            pattern m ^^^ c
+            rw [← BitVec.xor_comm]
+          rw [xor_cancel]
+        case right =>
+          intro a h
+          subst c
+          rw [BitVec.xor_comm, xor_cancel]
