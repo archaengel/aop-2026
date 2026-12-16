@@ -35,25 +35,23 @@ theorem subs_length {α : Type} (xs : List α) :
 -- The sum of alternating sums of x ∷ xs only depends on x
 theorem altSum_subs (x : Int) (xs : List Int) :
     ((subs (x :: xs)).map altSum).sum = x * 2 ^ xs.length :=
-      have h₁ : altSum (x :: xs) + altSum xs = x := by
-        conv => pattern altSum (x :: xs); unfold altSum
-        rw [← Int.add_neg_eq_sub]
-        rw [Int.neg_add_cancel_right x $ altSum xs]
-      have h₂ : List.cons x = fun x_1 => x :: x_1 := by
-        rfl
-      have h₃ : ∀ (l : List Int) , (altSum ∘ List.cons x) l = x - altSum l := by
-        intro l
-        cases l
-        case nil =>
-          rw [Function.comp_apply]
-          unfold altSum
-          unfold altSum
-          rfl
-        case cons =>
-          rw [Function.comp_apply]
-          conv => lhs; unfold altSum
-      by
-        rw [subs]
-        rw [List.map_append]
-        simp only [List.map_map, List.sum_append]
-        rw [← h₂]
+  have h₁ : ∀ xs, (altSum xs) + altSum (x :: xs) = x := by
+    intro xs
+    conv => lhs; rw [Int.add_comm]
+    simp only [altSum, Int.sub_add_cancel]
+  have h₂ : (subs xs).map altSum ≠ [] := by
+    simp only [ne_eq, List.ne_nil_iff_length_pos, List.length_map, subs_length]
+    grind
+  have h₃ : (subs xs).map (altSum ∘ List.cons x) ≠ [] := by
+    simp only [ne_eq, List.ne_nil_iff_length_pos, List.length_map, subs_length]
+    grind
+  by
+    simp only [subs, List.map_append, List.sum_append_int, List.map_map]
+    rw [← List.cons_head_tail h₂, ← List.cons_head_tail h₃]
+    simp only [List.head_map, List.sum_cons]
+    rw [add_add_add_comm, Function.comp_apply]
+    simp only [h₁]
+    -- maybe need to let rec
+
+
+
